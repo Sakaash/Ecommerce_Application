@@ -21,7 +21,7 @@ public class WebSecurityConfig {
         http.addFilterBefore(jwtRequestFilter, AuthorizationFilter.class);
         http.authorizeHttpRequests(
                 auth
-                         -> auth.requestMatchers("/product", "/auth/register", "/auth/login").permitAll()
+                         -> auth.requestMatchers("/product", "/auth/register", "/auth/login", "/auth/verify").permitAll()
                         .anyRequest().authenticated()
         );
         return http.build();
