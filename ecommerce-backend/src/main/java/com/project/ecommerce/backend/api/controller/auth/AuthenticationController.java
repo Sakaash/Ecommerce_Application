@@ -2,8 +2,10 @@ package com.project.ecommerce.backend.api.controller.auth;
 
 import com.project.ecommerce.backend.api.model.LoginBody;
 import com.project.ecommerce.backend.api.model.LoginResponse;
+import com.project.ecommerce.backend.api.model.ResetPasswordBody;
 import com.project.ecommerce.backend.api.model.RegistrationBody;
 import com.project.ecommerce.backend.exception.EmailFailureException;
+import com.project.ecommerce.backend.exception.EmailNotFoundException;
 import com.project.ecommerce.backend.exception.UserAlreadyExistsException;
 import com.project.ecommerce.backend.exception.UserNotVerifiedException;
 import com.project.ecommerce.backend.model.LocalUser;
@@ -58,6 +60,7 @@ public class AuthenticationController {
         } else {
             LoginResponse response = new LoginResponse();
             response.setJwt(jwt);
+            response.setSuccess(true);
             return ResponseEntity.ok(response);
         }
     }
@@ -75,5 +78,23 @@ public class AuthenticationController {
     @GetMapping("/me")
     public LocalUser getLoggedInUser(@AuthenticationPrincipal LocalUser user) {
         return user;
+    }
+
+    @PostMapping("/forgot")
+    public ResponseEntity forgotPassword(@RequestParam String email) {
+        try {
+            userService.forgotPassword(email);
+            return ResponseEntity.ok().build();
+        } catch (EmailFailureException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        } catch (EmailNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+    }
+
+    @PostMapping("/reset")
+    public ResponseEntity resetPassword(@Valid @RequestBody ResetPasswordBody body) {
+            userService.resetPassword(body);
+            return ResponseEntity.ok().build();
     }
 }

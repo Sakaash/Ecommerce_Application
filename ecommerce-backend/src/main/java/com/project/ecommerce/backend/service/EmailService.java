@@ -1,6 +1,7 @@
 package com.project.ecommerce.backend.service;
 
 import com.project.ecommerce.backend.exception.EmailFailureException;
+import com.project.ecommerce.backend.model.LocalUser;
 import com.project.ecommerce.backend.model.VerificationToken;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
@@ -35,6 +36,20 @@ public class EmailService {
         message.setSubject("Verify your email to activate the account");
         message.setText("Please follow the link below to verify your email and activate your account\n"
                 + url + "/auth/verify?token=" + verificationToken.getToken());
+
+        try {
+            sender.send(message);
+        } catch (MailException e) {
+            throw new EmailFailureException();
+        }
+    }
+
+    public void sendResetPasswordEmail(LocalUser user, String token) throws EmailFailureException {
+        SimpleMailMessage message = makeMailMessage();
+        message.setTo(user.getEmail());
+        message.setSubject("Reset Password Link.");
+        message.setText("You requested a password reset on our website, There is the link to reset your password below\n"
+                + url + "/auth/reset?token=" + token);
 
         try {
             sender.send(message);

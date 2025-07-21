@@ -5,10 +5,14 @@ import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import com.project.ecommerce.backend.api.model.LoginBody;
 import com.project.ecommerce.backend.api.model.RegistrationBody;
+import com.project.ecommerce.backend.api.model.ResetPasswordBody;
 import com.project.ecommerce.backend.exception.EmailFailureException;
+import com.project.ecommerce.backend.exception.EmailNotFoundException;
 import com.project.ecommerce.backend.exception.UserAlreadyExistsException;
 import com.project.ecommerce.backend.exception.UserNotVerifiedException;
+import com.project.ecommerce.backend.model.LocalUser;
 import com.project.ecommerce.backend.model.VerificationToken;
+import com.project.ecommerce.backend.model.dao.LocalUserDAO;
 import com.project.ecommerce.backend.model.dao.VerificationTokenDAO;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
@@ -33,9 +37,14 @@ public class UserServiceTest {
 
     @Autowired
     private UserService userService;
-
+    @Autowired
+    private LocalUserDAO localUserDAO;
     @Autowired
     private VerificationTokenDAO verificationTokenDAO;
+    @Autowired
+    private JWTService jwtService;
+    @Autowired
+    private EncryptionService encryptionService;
 
     @Test
     @Transactional
@@ -92,7 +101,8 @@ public class UserServiceTest {
     @Test
     @Transactional
     public void testVerifyUser() throws EmailFailureException {
-        Assertions.assertFalse(userService.verifyUser("UserA"), "Token is bad or does not exist should return false.");
+        Assertions.assertFalse(userService.verifyUser("UserA")
+                , "Token is bad or does not exist should return false.");
         LoginBody body = new LoginBody();
         body.setUsername("UserB");
         body.setPassword("PasswordB123");
@@ -105,5 +115,29 @@ public class UserServiceTest {
             Assertions.assertTrue(userService.verifyUser(token), "Token should be valid");
             Assertions.assertNotNull(body, "The user should not be verified.");
         }
+    }
+
+    @Test
+    @Transactional
+    public void testForgotPassword() throws MessagingException {
+        Assertions.assertThrows(EmailNotFoundException.class, () -> userService
+                .forgotPassword("NoUser@junit.com"), "Email not found.");
+        Assertions.assertDoesNotThrow(() -> userService.forgotPassword("UserA@junit.com"),
+                "Non existing email should be rejected.");
+        Assertions.assertEquals("UserA@junit.com", greenMailExtension.getReceivedMessages()[0]
+                .getRecipients(Message.RecipientType.TO)[0].toString(), "Password email should be sent");
+    }
+
+    @Test
+    public void testResetPassword() {
+        LocalUser user = localUserDAO.findByUsernameIgnoreCase("UserA").get();
+        String token = jwtService.generateResetPasswordJWT(user);
+        ResetPasswordBody body = new ResetPasswordBody();
+        body.setToken(token);
+        body.setPassword("Password123456");
+        userService.resetPassword(body);
+        user = localUserDAO.findByUsernameIgnoreCase("UserA").get();
+        Assertions.assertTrue(encryptionService.encryptPassword("Password123456")
+                .equals(user.getPassword()), "Password change is not reflected on DB");
     }
 }

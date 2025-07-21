@@ -1,8 +1,10 @@
 package com.project.ecommerce.backend.service;
 
 import com.project.ecommerce.backend.api.model.LoginBody;
+import com.project.ecommerce.backend.api.model.ResetPasswordBody;
 import com.project.ecommerce.backend.api.model.RegistrationBody;
 import com.project.ecommerce.backend.exception.EmailFailureException;
+import com.project.ecommerce.backend.exception.EmailNotFoundException;
 import com.project.ecommerce.backend.exception.UserAlreadyExistsException;
 import com.project.ecommerce.backend.exception.UserNotVerifiedException;
 import com.project.ecommerce.backend.model.LocalUser;
@@ -59,6 +61,7 @@ public class UserService {
         return verificationToken;
     }
 
+    @Transactional
     public String loginUser(LoginBody loginBody) throws UserNotVerifiedException, EmailFailureException {
         Optional<LocalUser> opUser = localUserDAO.findByUsernameIgnoreCase(loginBody.getUsername());
         if (opUser.isPresent()) {
@@ -97,5 +100,27 @@ public class UserService {
             }
         }
         return false;
+    }
+
+    public void forgotPassword(String email) throws EmailNotFoundException, EmailFailureException {
+        Optional<LocalUser> opUser = localUserDAO.findByEmailIgnoreCase(email);
+        if (opUser.isPresent()) {
+            LocalUser user = opUser.get();
+            String token = jwtService.generateResetPasswordJWT(user);
+            emailService.sendResetPasswordEmail(user, token);
+        } else {
+            throw new EmailNotFoundException();
+        }
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordBody body) {
+        String email = jwtService.getResetPasswordEmail(body.getToken());
+        Optional<LocalUser> opUser = localUserDAO.findByEmailIgnoreCase(email);
+        if (opUser.isPresent()) {
+            LocalUser user = opUser.get();
+            user.setPassword(encryptionService.encryptPassword(body.getPassword()));
+            localUserDAO.save(user);
+        }
     }
 }
