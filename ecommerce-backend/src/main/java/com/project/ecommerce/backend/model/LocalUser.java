@@ -24,7 +24,7 @@ public class LocalUser implements UserDetails {
     @Column(name = "password", nullable = false, length = 1000)
     private String password;
 
-    @Column(name = "email", nullable = false, unique = true, length = 320)
+    @Column(name = "email", nullable = false, unique = true, length = 254)
     private String email;
 
     @Column(name = "first_name", nullable = false)

@@ -35,7 +35,7 @@ public class EmailService {
         message.setTo(verificationToken.getUser().getEmail());
         message.setSubject("Verify your email to activate the account");
         message.setText("Please follow the link below to verify your email and activate your account\n"
-                + url + "/auth/verify?token=" + verificationToken.getToken());
+                + url + "/workspace/ecommerce-frontend/verify.html?token=" + verificationToken.getToken());
 
         try {
             sender.send(message);
